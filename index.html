@@ -783,7 +783,7 @@
         setLogo(elements.homeLogo, home?.team);
         setLogo(elements.awayLogo, away?.team);
 
-        localizeMatchText(); localizeMatchText(); const date = new Date(event?.date);
+        localizeMatchText(); const date = new Date(event?.date);
         const dateText = Number.isNaN(date.getTime())
           ? ""
           : date.toLocaleString("pl-PL", {
@@ -866,7 +866,7 @@
           abbreviation: event?.strAwayTeam
         });
 
-        localizeMatchText(); localizeMatchText(); const dateText = target.toLocaleString("pl-PL", {
+        localizeMatchText(); const dateText = target.toLocaleString("pl-PL", {
           weekday: "long",
           day: "numeric",
           month: "long",
