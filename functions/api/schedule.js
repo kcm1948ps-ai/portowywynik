@@ -128,18 +128,18 @@ function parseLiveEvent(html, fixture) {
   };
 }
 
-function parseGoals(html) {
-  const rows = Array.from(html.matchAll(/<p\b[^>]*>\s*<span\b[^>]*>([^<]+)<\/span>\s*<span\b[^>]*>([^<]+)<\/span>\s*<\/p>/g));
+function parseGoals(html, fixture) {
+  const rows = Array.from(html.matchAll(/<div class="flex min-w-0 flex-1 flex-col items-(start|end) justify-center md:items-center md:gap-1"><p\b[^>]*>([\s\S]*?)<\/p><\/div>/g));
   const goals = [];
   for (const row of rows) {
-    const scorer = decodeText(row[1]);
-    const details = decodeText(row[2]);
+    const spans = Array.from(row[2].matchAll(/<span\b[^>]*>([^<]+)<\/span>/g)); const scorer = decodeText(spans[0]?.[1] || "");
+    const details = spans.slice(1).map(span => decodeText(span[1])).join(" ");
     const minutes = Array.from(details.matchAll(/(\d{1,2}(?:\+\d{1,2})?)\s*['’]/g));
     for (const minute of minutes) {
       goals.push({
         time: { displayValue: `${minute[1]}'` },
         type: { text: "Gol" },
-        text: scorer
+        text: scorer,         team: { displayName: row[1] === "start" ? fixture.strHomeTeam : fixture.strAwayTeam }
       });
     }
   }
@@ -187,7 +187,7 @@ export async function onRequestGet({ request }) {
       });
     }
     const matchPage = await getMatchPage(fixture.matchPath);
-    return Response.json({ commentary: parseGoals(matchPage) }, {
+    return Response.json({ commentary: parseGoals(matchPage, fixture) }, {
       headers: { "Cache-Control": "public, max-age=10" }
     });
   }
