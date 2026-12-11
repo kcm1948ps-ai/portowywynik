@@ -641,7 +641,7 @@
           .trim();
       }
 
-      function isPogonTeam(team) {
+      function polishTeamName(name) { const translations = { "legia warsaw": "Legia Warszawa", "pogon szczecin": "Pogoń Szczecin" }; return translations[normalize(name)] || name || ""; } function polishCompetitionName(name) { const value = normalize(name); return value.includes("ekstraklasa") || /^\d{4}$/.test(String(name || "")) ? "Ekstraklasa" : name || "Ekstraklasa"; } function polishStadiumName(name) { return normalize(name) === "polish army stadium" ? "Stadion Wojska Polskiego" : name || "Stadion nieznany"; } function polishEventType(type) { const value = normalize(type); if (value.includes("goal")) return "Gol"; if (value.includes("yellow card")) return "Żółta kartka"; if (value.includes("red card")) return "Czerwona kartka"; if (value.includes("substitution")) return "Zmiana"; if (value.includes("penalty")) return "Rzut karny"; if (value.includes("half time")) return "Koniec pierwszej połowy"; if (value.includes("full time")) return "Koniec meczu"; return String(type || "Wydarzenie"); } function localizeMatchText() { elements.competition.textContent = polishCompetitionName(elements.competition.textContent); elements.stadium.textContent = polishStadiumName(elements.stadium.textContent); elements.homeName.textContent = polishTeamName(elements.homeName.textContent); elements.awayName.textContent = polishTeamName(elements.awayName.textContent); elements.homeLogo.alt = elements.homeName.textContent; elements.awayLogo.alt = elements.awayName.textContent; } function isPogonTeam(team) {
         const text = normalize([
           team?.displayName,
           team?.shortDisplayName,
@@ -718,7 +718,7 @@
         const minutes = Math.floor((totalSeconds % 3600) / 60);
         const seconds = totalSeconds % 60;
         const time = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-        return days > 0 ? `${days}d ${time}` : time;
+        return days > 0 ? `${days} ${days === 1 ? "dzień" : "dni"} ${time}` : time;
       }
 
       function setLogo(img, team) {
@@ -783,7 +783,7 @@
         setLogo(elements.homeLogo, home?.team);
         setLogo(elements.awayLogo, away?.team);
 
-        const date = new Date(event?.date);
+        localizeMatchText(); localizeMatchText(); const date = new Date(event?.date);
         const dateText = Number.isNaN(date.getTime())
           ? ""
           : date.toLocaleString("pl-PL", {
@@ -866,7 +866,7 @@
           abbreviation: event?.strAwayTeam
         });
 
-        const dateText = target.toLocaleString("pl-PL", {
+        localizeMatchText(); localizeMatchText(); const dateText = target.toLocaleString("pl-PL", {
           weekday: "long",
           day: "numeric",
           month: "long",
@@ -942,8 +942,8 @@
       function eventTypeClass(type) {
         const text = normalize(type);
         if (text.includes("goal") || text.includes("gol")) return "goal";
-        if (text.includes("red")) return "red-card";
-        if (text.includes("yellow") || text.includes("card")) return "card";
+        if (text.includes("red") || text.includes("czerwon")) return "red-card";
+        if (text.includes("yellow") || text.includes("zolta") || text.includes("card")) return "card";
         return "";
       }
 
@@ -975,11 +975,11 @@
             || item?.minute
             || item?.time
             || "—";
-          const type = item?.type?.text
+          const type = polishEventType(item?.type?.text
             || item?.type?.name
             || item?.eventType
             || item?.type
-            || "Wydarzenie";
+            || "Wydarzenie");
           const detail = item?.text
             || item?.description
             || item?.displayText
@@ -1003,7 +1003,7 @@
             <li class="event ${eventTypeClass(type)}">
               <span class="event-minute">${String(minute).replace(/[^\d+':]/g, "") || "—"}</span>
               <div>
-                <p class="event-title">${escapeHtml(type)}${team ? ` — ${escapeHtml(team)}` : ""}</p>
+                <p class="event-title">${escapeHtml(type)}${team ? ` — ${escapeHtml(polishTeamName(team))}` : ""}</p>
                 ${detail ? `<p class="event-detail">${escapeHtml(detail)}</p>` : ""}
               </div>
             </li>`;
