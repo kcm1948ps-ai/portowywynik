@@ -82,7 +82,7 @@ function parseFixture(html) {
     live: /na żywo/i.test(pageText) && /\/relacja\/$/i.test(matchPath),
     strTimestamp: dateMatch && timeMatch ? makeUtcTimestamp(year, month, day, hour, minute) : null,
     strLeague: "Ekstraklasa",
-    strVenue: venueMatch ? decodeText(venueMatch[1]) : teams[0].name === "Legia Warszawa" ? "Warszawa, Stadion Miejski Legii Warszawa im. Marszałka J. Piłsudskiego" : "Stadion nieznany",
+    strVenue: /na żywo/i.test(pageText) ? (teams[0].name === "Legia Warszawa" ? "Warszawa, Stadion Miejski Legii Warszawa im. Marszałka J. Piłsudskiego" : teams[0].name === "Pogoń Szczecin" ? "Szczecin, Stadion Miejski im. Floriana Krygiera" : "Stadion nieznany") : venueMatch ? decodeText(venueMatch[1]) : "Stadion nieznany",
     strHomeTeam: teams[0].name,
     strAwayTeam: teams[1].name,
     strHomeTeamBadge: teams[0].badge,
