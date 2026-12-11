@@ -588,7 +588,7 @@
   <script>
     (() => {
       const SCHEDULE_URL =
-        "https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id=135302";
+        (location.protocol === "file:" || location.hostname.endsWith(".github.io")) ? "https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id=135302" : "/api/schedule";
       const SCOREBOARD_URL =
         "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?limit=1000";
       const SUMMARY_URL =
