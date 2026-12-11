@@ -881,7 +881,7 @@
         elements.lastUpdate.textContent =
           `Ostatnia aktualizacja: ${new Date().toLocaleTimeString("pl-PL")}`;
 
-        startCountdown(target);
+        if(event.finished){if(clockTimer)clearInterval(clockTimer);elements.statusText.textContent="Mecz zakończony";elements.homeScore.textContent=event.homeScore??"–";elements.awayScore.textContent=event.awayScore??"–";elements.clockTime.textContent="Zakończony";elements.clockLabel.textContent="status meczu";elements.eventsMode.textContent="po meczu";elements.description.innerHTML="<strong>Mecz zakończony.</strong><br>Końcowy wynik i wydarzenia meczu.";loadIncidents(event.id);}else{startCountdown(target);}
       }
 
       function renderScheduleError() {
