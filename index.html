@@ -593,7 +593,7 @@
         "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?limit=1000";
       const SUMMARY_URL =
         "https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary";
-      const REFRESH_MS = 15000;
+      const REFRESH_MS = 15000; const SCHEDULE_CACHE_MS = 60 * 60 * 1000; const SCHEDULE_RETRY_MS = 15 * 60 * 1000;
 
       const elements = {
         page: document.getElementById("page"),
@@ -626,7 +626,7 @@
       let clockBaseMinute = 0;
       let clockTimer = null;
       let refreshTimer = null;
-      let refreshInProgress = false;
+      let refreshInProgress = false; let scheduledEvent = null; let scheduleFetchedAt = 0; let scheduleRetryAfter = 0;
 
       function fetchSofascore(url) {
         return fetch(url, { cache: "no-store" });
@@ -900,21 +900,21 @@
         elements.clockTime.textContent = "--:--";
         elements.clockLabel.textContent = "do meczu";
         elements.description.innerHTML =
-          "<strong>Nie udało się pobrać terminarza.</strong><br>Strona spróbuje ponownie za 15 sekund.";
+          "<strong>Nie udało się pobrać terminarza.</strong><br>Strona spróbuje ponownie za 15 minut.";
         elements.events.innerHTML =
           '<li class="empty-events">Brak danych terminarza z TheSportsDB.</li>';
       }
 
-      async function loadSchedule() {
+      async function loadSchedule() { const now = Date.now(); if (scheduledEvent && now - scheduleFetchedAt < SCHEDULE_CACHE_MS) { renderScheduledEvent(scheduledEvent); return; } if (now < scheduleRetryAfter) { if (scheduledEvent) renderScheduledEvent(scheduledEvent); else renderScheduleError(); return; }
         try {
           const response = await fetchSofascore(SCHEDULE_URL);
           if (!response.ok) throw new Error(`Błąd terminarza: ${response.status}`);
           const data = await response.json();
           const event = data?.events?.[0];
           if (!event) throw new Error("Brak następnego meczu");
-          renderScheduledEvent(event);
+          scheduledEvent = event; scheduleFetchedAt = Date.now(); scheduleRetryAfter = 0; renderScheduledEvent(event);
         } catch (error) {
-          renderScheduleError();
+          console.error('Nie udało się pobrać terminarza:', error); scheduleRetryAfter = Date.now() + SCHEDULE_RETRY_MS; if (scheduledEvent) renderScheduledEvent(scheduledEvent); else renderScheduleError();
         }
       }
 
