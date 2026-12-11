@@ -1,4 +1,5 @@
 const scheduleUrl = "https://ekstraklasa.org/terminarz/";
+const origin = "https://ekstraklasa.org";
 
 function decodeText(value) {
   return value
@@ -34,6 +35,15 @@ function makeUtcTimestamp(year, month, day, hour, minute) {
   return new Date(localAsUtc - minutesOffset * 60_000).toISOString();
 }
 
+async function getSchedulePage() {
+  const response = await fetch(scheduleUrl, {
+    headers: { Accept: "text/html" },
+    cf: { cacheTtl: 60, cacheEverything: true }
+  });
+  if (!response.ok) throw new Error(`Ekstraklasa returned HTTP ${response.status}`);
+  return response.text();
+}
+
 function parseFixture(html) {
   const links = Array.from(html.matchAll(/<a\b[^>]*href="(\/mecz\/[^\"]*pogon-szczecin[^\"]*\/(?:relacja|statystyki|przeglad)\/)"[^>]*>/gi));
   if (!links.length) throw new Error("Nie znaleziono meczu Pogoni w terminarzu Ekstraklasy");
@@ -64,34 +74,123 @@ function parseFixture(html) {
   const id = matchPath.match(/\/mecz\/([0-9a-f-]{36})\//i)?.[1];
   if (!id) throw new Error("Nie udało się odczytać identyfikatora meczu");
 
+  const pageText = decodeText(card);
+  const scoreMatch = card.match(/<span\b[^>]*>(\d+)<\/span><span\b[^>]*>\s*:\s*<\/span><span\b[^>]*>(\d+)<\/span>/);
   return {
     id,
     matchPath,
+    live: /na żywo/i.test(pageText) && /\/relacja\/$/i.test(matchPath),
     strTimestamp: makeUtcTimestamp(year, month, day, hour, minute),
     strLeague: "Ekstraklasa",
     strVenue: decodeText(venueMatch[1]),
     strHomeTeam: teams[0].name,
     strAwayTeam: teams[1].name,
     strHomeTeamBadge: teams[0].badge,
-    strAwayTeamBadge: teams[1].badge
+    strAwayTeamBadge: teams[1].badge,
+    homeScore: scoreMatch?.[1] || "0",
+    awayScore: scoreMatch?.[2] || "0"
   };
 }
 
-export async function onRequestGet() {
-  const upstream = await fetch(scheduleUrl, {
-    headers: { Accept: "text/html" },
-    cf: { cacheTtl: 60, cacheEverything: true }
-  });
+function parseLiveEvent(html, fixture) {
+  const text = decodeText(html);
+  const clock = text.match(/(\d{1,2}(?:\+\d{1,2})?)\s*['’]\s*Na żywo/i);
+  const scorePattern = new RegExp(
+    `${fixture.strHomeTeam.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+(\\d+)\\s*:\\s*(\\d+)\\s+${fixture.strAwayTeam.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+    "i"
+  );
+  const score = text.match(scorePattern);
+  const status = {
+    type: { state: "in", shortDetail: "Na żywo" },
+    displayClock: clock ? `${clock[1]}'` : "Na żywo"
+  };
 
-  if (!upstream.ok) {
-    return Response.json(
-      { error: `Ekstraklasa returned HTTP ${upstream.status}` },
-      { status: 502, headers: { "Cache-Control": "no-store" } }
-    );
+  return {
+    id: fixture.id,
+    date: fixture.strTimestamp,
+    minuteOnly: true,
+    competitions: [{
+      status,
+      venue: { fullName: fixture.strVenue },
+      competitors: [
+        {
+          homeAway: "home",
+          score: score?.[1] || fixture.homeScore,
+          team: { displayName: fixture.strHomeTeam, logo: fixture.strHomeTeamBadge }
+        },
+        {
+          homeAway: "away",
+          score: score?.[2] || fixture.awayScore,
+          team: { displayName: fixture.strAwayTeam, logo: fixture.strAwayTeamBadge }
+        }
+      ]
+    }]
+  };
+}
+
+function parseGoals(html) {
+  const rows = Array.from(html.matchAll(/<p\b[^>]*>\s*<span\b[^>]*>([^<]+)<\/span>\s*<span\b[^>]*>([^<]+)<\/span>\s*<\/p>/g));
+  const goals = [];
+  for (const row of rows) {
+    const scorer = decodeText(row[1]);
+    const details = decodeText(row[2]);
+    const minutes = Array.from(details.matchAll(/(\d{1,2}(?:\+\d{1,2})?)\s*['’]/g));
+    for (const minute of minutes) {
+      goals.push({
+        time: { displayValue: `${minute[1]}'` },
+        type: { text: "Gol" },
+        text: scorer
+      });
+    }
+  }
+  return goals;
+}
+
+async function getMatchPage(path) {
+  const response = await fetch(new URL(path, origin), {
+    headers: { Accept: "text/html" },
+    cf: { cacheTtl: 10, cacheEverything: true }
+  });
+  if (!response.ok) throw new Error(`Centrum meczu Ekstraklasy zwróciło HTTP ${response.status}`);
+  return response.text();
+}
+
+export async function onRequestGet({ request }) {
+  const url = new URL(request.url);
+  const mode = url.searchParams.get("mode") || "schedule";
+  const page = await getSchedulePage();
+  const fixture = parseFixture(page);
+
+  if (mode === "schedule") {
+    return Response.json({ events: [fixture] }, {
+      headers: { "Cache-Control": "public, max-age=60" }
+    });
   }
 
-  const fixture = parseFixture(await upstream.text());
-  return Response.json({ events: [fixture] }, {
-    headers: { "Cache-Control": "public, max-age=60" }
-  });
+  if (mode === "live") {
+    if (!fixture.live) {
+      return Response.json({ events: [] }, {
+        headers: { "Cache-Control": "public, max-age=10" }
+      });
+    }
+    const matchPage = await getMatchPage(fixture.matchPath);
+    return Response.json({ events: [parseLiveEvent(matchPage, fixture)] }, {
+      headers: { "Cache-Control": "public, max-age=10" }
+    });
+  }
+
+  if (url.searchParams.has("event")) {
+    const eventId = url.searchParams.get("event");
+    if (eventId !== fixture.id) {
+      return Response.json({ commentary: [] }, {
+        headers: { "Cache-Control": "public, max-age=10" }
+      });
+    }
+    const matchPage = await getMatchPage(fixture.matchPath);
+    return Response.json({ commentary: parseGoals(matchPage) }, {
+      headers: { "Cache-Control": "public, max-age=10" }
+    });
+  }
+
+  return Response.json({ error: "Nieobsługiwany tryb terminarza" }, { status: 400 });
 }
