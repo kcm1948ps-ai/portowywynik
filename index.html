@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101614">
+  <title>Pogoń Szczecin — wynik na żywo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101614;
+      --panel: rgba(20, 31, 27, .88);
+      --panel-solid: #14211b;
+      --line: rgba(200, 225, 211, .14);
+      --text: #f4f7f5;
+      --muted: #9bacA4;
+      --blue: #0b62b5;
+      --blue-bright: #1780e8;
+      --red: #e83245;
+      --green: #72df91;
+      --yellow: #f4cf4d;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 16% 10%, rgba(11, 98, 181, .25), transparent 31rem),
+        radial-gradient(circle at 85% 4%, rgba(232, 50, 69, .12), transparent 26rem),
+        linear-gradient(145deg, #0b100d, var(--bg) 55%, #08100c);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .14;
+      background-image:
+        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, #000, transparent 70%);
+    }
+
+    button { font: inherit; }
+
+    .page {
+      width: min(1540px, 100%);
+      min-height: 100vh;
+      margin: auto;
+      padding: clamp(18px, 3vw, 44px);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: clamp(18px, 2vw, 30px);
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .crest {
+      width: clamp(42px, 4vw, 58px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, var(--blue-bright), #06447e);
+      border: 3px solid #f4f7f5;
+      box-shadow: 0 0 0 3px var(--red), 0 12px 36px rgba(0,0,0,.35);
+      font-weight: 950;
+      letter-spacing: -.08em;
+      font-size: clamp(16px, 2vw, 22px);
+    }
+
+    .brand-name {
+      font-weight: 900;
+      letter-spacing: -.035em;
+      font-size: clamp(18px, 2vw, 27px);
+    }
+
+    .brand-name small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: clamp(9px, .75vw, 12px);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(0,0,0,.22);
+      color: var(--muted);
+      font-size: clamp(10px, .85vw, 13px);
+      font-weight: 800;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #6d7973;
+    }
+
+    .status-pill.live { color: var(--green); border-color: rgba(114,223,145,.28); }
+    .status-pill.live .status-dot { background: var(--green); box-shadow: 0 0 14px var(--green); animation: pulse 1.2s ease-in-out infinite; }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(310px, .65fr);
+      gap: clamp(18px, 2vw, 30px);
+      align-items: stretch;
+    }
+
+    .scoreboard, .events-panel {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 26px 80px rgba(0,0,0,.28);
+      backdrop-filter: blur(18px);
+    }
+
+    .scoreboard {
+      min-height: 560px;
+      border-radius: clamp(22px, 3vw, 38px);
+      padding: clamp(24px, 4vw, 58px);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scoreboard::after {
+      content: "";
+      position: absolute;
+      width: 48%;
+      aspect-ratio: 1;
+      right: -18%;
+      bottom: -43%;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 50%;
+      box-shadow: 0 0 0 56px rgba(255,255,255,.018), 0 0 0 112px rgba(255,255,255,.012);
+    }
+
+    .match-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .competition {
+      color: var(--muted);
+      font-size: clamp(11px, 1vw, 14px);
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .stadium {
+      max-width: 60%;
+      text-align: right;
+      color: var(--muted);
+      font-size: clamp(11px, 1vw, 14px);
+    }
+
+    .stadium strong {
+      color: var(--text);
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(13px, 1.2vw, 18px);
+    }
+
+    .match-center {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(18px, 3vw, 48px);
+      position: relative;
+      z-index: 2;
+    }
+
+    .team {
+      min-width: 0;
+      text-align: center;
+    }
+
+    .team-logo {
+      width: clamp(76px, 9vw, 138px);
+      aspect-ratio: 1;
+      object-fit: contain;
+      margin: 0 auto clamp(14px, 2vw, 24px);
+      filter: drop-shadow(0 18px 22px rgba(0,0,0,.35));
+    }
+
+    .team-logo.fallback {
+      display: grid;
+      place-items: center;
+      border: 2px solid rgba(255,255,255,.22);
+      border-radius: 50%;
+      background: linear-gradient(145deg, rgba(23,128,232,.9), rgba(6,68,126,.9));
+      font-size: clamp(28px, 4vw, 58px);
+      font-weight: 950;
+    }
+
+    .team-name {
+      margin: 0;
+      font-size: clamp(21px, 3vw, 45px);
+      line-height: 1;
+      letter-spacing: -.055em;
+      overflow-wrap: anywhere;
+    }
+
+    .team-label {
+      display: block;
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: clamp(10px, .85vw, 13px);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .score-wrap {
+      min-width: clamp(175px, 23vw, 350px);
+      text-align: center;
+    }
+
+    .score {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(13px, 2vw, 28px);
+      font-size: clamp(76px, 10vw, 154px);
+      line-height: .85;
+      letter-spacing: -.09em;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-separator {
+      color: rgba(244,247,245,.28);
+      font-weight: 400;
+    }
+
+    .clock {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 7px;
+      margin-top: clamp(24px, 3vw, 38px);
+      padding: 12px 18px;
+      border: 1px solid rgba(114,223,145,.24);
+      border-radius: 999px;
+      background: rgba(114,223,145,.08);
+      color: var(--green);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-time {
+      font-size: clamp(29px, 3.5vw, 50px);
+      letter-spacing: -.04em;
+    }
+
+    .clock-label {
+      font-size: clamp(9px, .75vw, 12px);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .match-footer {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .match-description {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: clamp(11px, .9vw, 14px);
+    }
+
+    .match-description strong {
+      color: var(--text);
+    }
+
+    .refresh-button {
+      flex: 0 0 auto;
+      padding: 11px 15px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .refresh-button:hover { background: rgba(255,255,255,.09); }
+    .refresh-button:disabled { opacity: .55; cursor: wait; }
+
+    .events-panel {
+      border-radius: clamp(22px, 3vw, 38px);
+      padding: clamp(22px, 2.5vw, 34px);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 560px;
+    }
+
+    .events-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .events-heading h2 {
+      margin: 0;
+      font-size: clamp(18px, 2vw, 25px);
+      letter-spacing: -.035em;
+    }
+
+    .events-heading span {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .events-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #52645b transparent;
+    }
+
+    .event {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 13px;
+      padding: 15px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .event:first-child { border-top: 0; }
+
+    .event-minute {
+      height: fit-content;
+      padding: 7px 8px;
+      border-radius: 9px;
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .event.goal .event-minute { background: var(--green); color: #092113; }
+    .event.card .event-minute { background: var(--yellow); color: #2a2102; }
+    .event.red-card .event-minute { background: var(--red); color: #fff; }
+
+    .event-title {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .event-detail {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .empty-events {
+      height: 100%;
+      min-height: 230px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 13px;
+    }
+
+    .events-source {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .04em;
+    }
+
+    footer span:last-child { text-align: right; }
+
+    .loading .score, .loading .team-name { opacity: .35; }
+
+    .error-banner {
+      display: none;
+      margin: 0;
+      padding: 10px 14px;
+      border: 1px solid rgba(232,50,69,.32);
+      border-radius: 12px;
+      background: rgba(232,50,69,.08);
+      color: #ffbac2;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .error-banner.visible { display: block; }
+
+    @keyframes pulse {
+      50% { opacity: .35; transform: scale(.82); }
+    }
+
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+      .events-panel { min-height: 380px; }
+      .events-list { max-height: 420px; }
+    }
+
+    @media (max-width: 650px) {
+      .page { padding: 15px; }
+      header { align-items: flex-start; }
+      .status-pill { padding: 8px 10px; }
+      .scoreboard { min-height: 600px; padding: 22px 15px; }
+      .match-meta { align-items: flex-start; }
+      .stadium { max-width: 53%; }
+      .match-center {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+          "score score"
+          "home away";
+        gap: 20px 12px;
+      }
+      .score-wrap { grid-area: score; }
+      .team.home { grid-area: home; }
+      .team.away { grid-area: away; }
+      .team-logo { width: 72px; }
+      .team-name { font-size: 22px; }
+      .score { font-size: 82px; }
+      .clock { margin-top: 22px; }
+      .match-footer { align-items: flex-start; flex-direction: column; }
+      footer { align-items: flex-start; flex-direction: column; }
+      footer span:last-child { text-align: left; }
+    }
+
+    @media (min-width: 1400px) and (min-height: 800px) {
+      .scoreboard, .events-panel { min-height: calc(100vh - 190px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page" id="page">
+    <header>
+      <div class="brand">
+        <div class="crest">P</div>
+        <div class="brand-name">
+          POGOŃ SZCZECIN
+          <small>Wynik meczu na żywo</small>
+        </div>
+      </div>
+      <div class="status-pill" id="status-pill">
+        <span class="status-dot"></span>
+        <span id="status-text">Łączenie...</span>
+      </div>
+    </header>
+
+    <p class="error-banner" id="error-banner" role="alert"></p>
+
+    <main>
+      <section class="scoreboard loading" id="scoreboard" aria-live="polite">
+        <div class="match-meta">
+          <div class="competition" id="competition">Ekstraklasa</div>
+          <div class="stadium">
+            Stadion
+            <strong id="stadium-name">Sprawdzanie...</strong>
+          </div>
+        </div>
+
+        <div class="match-center">
+          <div class="team home">
+            <img class="team-logo" id="home-logo" alt="">
+            <h1 class="team-name" id="home-name">Pogoń Szczecin</h1>
+            <span class="team-label" id="home-label">Gospodarz</span>
+          </div>
+
+          <div class="score-wrap">
+            <div class="score">
+              <span id="home-score">–</span>
+              <span class="score-separator">:</span>
+              <span id="away-score">–</span>
+            </div>
+            <div class="clock">
+              <span class="clock-time" id="clock-time">--:--</span>
+              <span class="clock-label" id="clock-label">minuta meczu</span>
+            </div>
+          </div>
+
+          <div class="team away">
+            <img class="team-logo" id="away-logo" alt="">
+            <h2 class="team-name" id="away-name">Przeciwnik</h2>
+            <span class="team-label" id="away-label">Goście</span>
+          </div>
+        </div>
+
+        <div class="match-footer">
+          <p class="match-description" id="match-description">
+            <strong>Łączenie z darmowym źródłem danych...</strong><br>
+            Wynik i minuta będą odświeżane automatycznie.
+          </p>
+          <button class="refresh-button" id="refresh-button" type="button">Odśwież teraz</button>
+        </div>
+      </section>
+
+      <aside class="events-panel" aria-label="Wydarzenia w meczu">
+        <div class="events-heading">
+          <h2>Wydarzenia meczu</h2>
+          <span id="events-mode">na żywo</span>
+        </div>
+        <ul class="events-list" id="events-list">
+          <li class="empty-events">Łączenie z wydarzeniami meczu...</li>
+        </ul>
+        <div class="events-source">
+          Terminarz i herby: TheSportsDB. Wynik na żywo: ESPN.
+          Strona odświeża dane co 15 sekund.
+          Bez klucza API i bez opłat.
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <span id="last-update">Ostatnia aktualizacja: —</span>
+      <span>W razie braku danych sprawdź połączenie z internetem.</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const SCHEDULE_URL =
+        "https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id=135302";
+      const SCOREBOARD_URL =
+        "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?limit=1000";
+      const SUMMARY_URL =
+        "https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary";
+      const REFRESH_MS = 15000;
+
+      const elements = {
+        page: document.getElementById("page"),
+        scoreboard: document.getElementById("scoreboard"),
+        statusPill: document.getElementById("status-pill"),
+        statusText: document.getElementById("status-text"),
+        competition: document.getElementById("competition"),
+        stadium: document.getElementById("stadium-name"),
+        homeLogo: document.getElementById("home-logo"),
+        awayLogo: document.getElementById("away-logo"),
+        homeName: document.getElementById("home-name"),
+        awayName: document.getElementById("away-name"),
+        homeLabel: document.getElementById("home-label"),
+        awayLabel: document.getElementById("away-label"),
+        homeScore: document.getElementById("home-score"),
+        awayScore: document.getElementById("away-score"),
+        clockTime: document.getElementById("clock-time"),
+        clockLabel: document.getElementById("clock-label"),
+        description: document.getElementById("match-description"),
+        events: document.getElementById("events-list"),
+        eventsMode: document.getElementById("events-mode"),
+        lastUpdate: document.getElementById("last-update"),
+        error: document.getElementById("error-banner"),
+        refresh: document.getElementById("refresh-button")
+      };
+
+      let currentEvent = null;
+      let clockSeconds = 0;
+      let clockFetchedAt = 0;
+      let clockBaseMinute = 0;
+      let clockTimer = null;
+      let refreshTimer = null;
+      let refreshInProgress = false;
+
+      function fetchSofascore(url) {
+        return fetch(url, { cache: "no-store" });
+      }
+
+      function normalize(value) {
+        return String(value || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim();
+      }
+
+      function isPogonTeam(team) {
+        const text = normalize([
+          team?.displayName,
+          team?.shortDisplayName,
+          team?.name,
+          team?.location
+        ].filter(Boolean).join(" "));
+        return text.includes("pogon szczecin")
+          || text === "pogon"
+          || text.includes("pogon szczec");
+      }
+
+      function findPogonEvent(data) {
+        const events = data?.events || [];
+        const pogonEvents = events.filter(event =>
+          (event?.competitions?.[0]?.competitors || []).some(item =>
+            isPogonTeam(item?.team)
+          )
+        );
+        return pogonEvents.find(event =>
+          event?.competitions?.[0]?.status?.type?.state === "in"
+        ) || pogonEvents[0] || null;
+      }
+
+      function parseClock(status) {
+        const apiClock = Number(status?.clock);
+        if (Number.isFinite(apiClock) && apiClock > 0) return apiClock;
+
+        const display = String(status?.displayClock || "").trim();
+        const match = display.match(/(?:(\d+):)?(\d{1,2})(?:[:'](\d{2}))?/);
+        if (!match) return 0;
+        if (match[1] !== undefined) {
+          return (Number(match[1]) * 60) + Number(match[2]);
+        }
+        if (match[3] !== undefined) {
+          return (Number(match[2]) * 60) + Number(match[3]);
+        }
+        return Number(match[2]) * 60;
+      }
+
+      function parseClockData(status) {
+        const display = String(status?.displayClock || "");
+        const addedTime = display.match(/(\d+)'\+(\d+)'/);
+        if (addedTime) {
+          const baseMinute = Number(addedTime[1]);
+          return {
+            seconds: (baseMinute + Number(addedTime[2])) * 60,
+            baseMinute
+          };
+        }
+        return {
+          seconds: parseClock(status),
+          baseMinute: 0
+        };
+      }
+
+      function formatClock(seconds, baseMinute = 0) {
+        const safeSeconds = Math.max(0, Math.floor(seconds));
+        if (baseMinute > 0) {
+          const addedSeconds = Math.max(0, safeSeconds - (baseMinute * 60));
+          const addedMinutes = Math.floor(addedSeconds / 60);
+          const remainder = addedSeconds % 60;
+          return `${baseMinute}+${addedMinutes}:${String(remainder).padStart(2, "0")}`;
+        }
+
+        const minutes = Math.floor(safeSeconds / 60);
+        const remainder = safeSeconds % 60;
+        return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+      }
+
+      function formatCountdown(milliseconds) {
+        const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+        const days = Math.floor(totalSeconds / 86400);
+        const hours = Math.floor((totalSeconds % 86400) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        const time = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        return days > 0 ? `${days}d ${time}` : time;
+      }
+
+      function setLogo(img, team) {
+        const logo = team?.logo || team?.logos?.[0]?.href;
+        img.classList.remove("fallback");
+        img.removeAttribute("data-fallback");
+        if (logo) {
+          img.src = logo;
+          img.alt = team?.displayName || "Logo drużyny";
+          img.onerror = () => {
+            img.style.display = "none";
+            const fallback = document.createElement("div");
+            fallback.className = "team-logo fallback";
+            fallback.textContent = (team?.abbreviation || team?.displayName || "?").slice(0, 2).toUpperCase();
+            img.replaceWith(fallback);
+          };
+        } else {
+          img.style.display = "none";
+        }
+      }
+
+      function renderLiveEvent(event) {
+        const competition = event?.competitions?.[0];
+        const status = competition?.status || {};
+        const competitors = competition?.competitors || [];
+        const home = competitors.find(item => item.homeAway === "home") || competitors[0];
+        const away = competitors.find(item => item.homeAway === "away") || competitors[1];
+        const state = status?.type?.state || "pre";
+        const isLive = state === "in";
+        const isFinished = state === "post";
+        const clockData = parseClockData(status);
+
+        currentEvent = event;
+        clockSeconds = clockData.seconds;
+        clockBaseMinute = clockData.baseMinute;
+        clockFetchedAt = Date.now();
+
+        elements.scoreboard.classList.remove("loading");
+        elements.eventsMode.textContent = "na żywo";
+        elements.statusPill.classList.toggle("live", isLive);
+        elements.statusText.textContent = isLive
+          ? "Na żywo"
+          : isFinished
+            ? "Mecz zakończony"
+            : "Mecz zaplanowany";
+
+        elements.competition.textContent = event?.season?.slug
+          ? event.season.slug.replaceAll("-", " ").toUpperCase()
+          : "Ekstraklasa";
+        elements.stadium.textContent = competition?.venue?.fullName || "Stadion nieznany";
+        elements.homeName.textContent = home?.team?.displayName || "Pogoń Szczecin";
+        elements.awayName.textContent = away?.team?.displayName || "Przeciwnik";
+        elements.homeLabel.textContent = home?.homeAway === "home" ? "Gospodarz" : "Drużyna";
+        elements.awayLabel.textContent = away?.homeAway === "away" ? "Goście" : "Drużyna";
+        elements.homeScore.textContent = home?.score ?? "–";
+        elements.awayScore.textContent = away?.score ?? "–";
+        elements.clockLabel.textContent = isLive ? "minuta meczu" : "status meczu";
+        elements.clockTime.textContent = isLive
+          ? formatClock(clockSeconds, clockBaseMinute)
+          : status?.type?.shortDetail || status?.type?.description || "—";
+
+        setLogo(elements.homeLogo, home?.team);
+        setLogo(elements.awayLogo, away?.team);
+
+        const date = new Date(event?.date);
+        const dateText = Number.isNaN(date.getTime())
+          ? ""
+          : date.toLocaleString("pl-PL", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              hour: "2-digit",
+              minute: "2-digit"
+            });
+
+        elements.description.innerHTML = isLive
+          ? `<strong>Mecz trwa.</strong><br>Wynik i minuta są aktualizowane automatycznie.`
+          : `<strong>${isFinished ? "Mecz zakończony." : "Najbliższy mecz Pogoni."}</strong><br>${dateText}`;
+
+        startClock(isLive);
+        elements.lastUpdate.textContent = `Ostatnia aktualizacja: ${new Date().toLocaleTimeString("pl-PL")}`;
+      }
+
+      function startClock(isLive) {
+        if (clockTimer) clearInterval(clockTimer);
+        if (!isLive) return;
+
+        clockTimer = setInterval(() => {
+          const elapsed = (Date.now() - clockFetchedAt) / 1000;
+          elements.clockTime.textContent =
+            formatClock(clockSeconds + elapsed, clockBaseMinute);
+        }, 250);
+      }
+
+      function startCountdown(targetDate) {
+        if (clockTimer) clearInterval(clockTimer);
+        const target = new Date(targetDate).getTime();
+        if (!Number.isFinite(target)) return;
+
+        const update = () => {
+          const remaining = target - Date.now();
+          if (remaining <= 0) {
+            elements.clockTime.textContent = "00:00:00";
+            elements.clockLabel.textContent = "mecz rozpoczął się";
+            clearInterval(clockTimer);
+            return;
+          }
+          elements.clockTime.textContent = formatCountdown(remaining);
+        };
+
+        update();
+        clockTimer = setInterval(update, 250);
+      }
+
+      function renderScheduledEvent(event) {
+        const timestamp = String(event?.strTimestamp || "");
+        const target = new Date(
+          timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`
+        );
+        if (!Number.isFinite(target.getTime())) {
+          throw new Error("Nieprawidłowa data meczu");
+        }
+
+        currentEvent = null;
+        elements.scoreboard.classList.remove("loading");
+        elements.statusPill.classList.remove("live");
+        elements.statusText.textContent = "Do meczu";
+        elements.eventsMode.textContent = "terminarz";
+        elements.competition.textContent = event?.strLeague || "Ekstraklasa";
+        elements.stadium.textContent = event?.strVenue || "Stadion nieznany";
+        elements.homeName.textContent = event?.strHomeTeam || "Gospodarz";
+        elements.awayName.textContent = event?.strAwayTeam || "Goście";
+        elements.homeScore.textContent = "–";
+        elements.awayScore.textContent = "–";
+        elements.clockLabel.textContent = "do meczu";
+
+        setLogo(elements.homeLogo, {
+          logo: event?.strHomeTeamBadge,
+          displayName: event?.strHomeTeam,
+          abbreviation: event?.strHomeTeam
+        });
+        setLogo(elements.awayLogo, {
+          logo: event?.strAwayTeamBadge,
+          displayName: event?.strAwayTeam,
+          abbreviation: event?.strAwayTeam
+        });
+
+        const dateText = target.toLocaleString("pl-PL", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+
+        elements.description.innerHTML =
+          `<strong>Najbliższy mecz Pogoni.</strong><br>${dateText}`;
+        elements.events.innerHTML =
+          '<li class="empty-events">Odliczanie do rozpoczęcia meczu.</li>';
+        elements.lastUpdate.textContent =
+          `Ostatnia aktualizacja: ${new Date().toLocaleTimeString("pl-PL")}`;
+
+        startCountdown(target);
+      }
+
+      function renderScheduleError() {
+        currentEvent = null;
+        if (clockTimer) clearInterval(clockTimer);
+        elements.scoreboard.classList.remove("loading");
+        elements.statusPill.classList.remove("live");
+        elements.statusText.textContent = "Brak terminarza";
+        elements.eventsMode.textContent = "terminarz";
+        elements.competition.textContent = "Ekstraklasa";
+        elements.stadium.textContent = "Termin nieznany";
+        elements.homeName.textContent = "Pogoń Szczecin";
+        elements.awayName.textContent = "Przeciwnik";
+        elements.homeScore.textContent = "–";
+        elements.awayScore.textContent = "–";
+        elements.clockTime.textContent = "--:--";
+        elements.clockLabel.textContent = "do meczu";
+        elements.description.innerHTML =
+          "<strong>Nie udało się pobrać terminarza.</strong><br>Strona spróbuje ponownie za 15 sekund.";
+        elements.events.innerHTML =
+          '<li class="empty-events">Brak danych terminarza z TheSportsDB.</li>';
+      }
+
+      async function loadSchedule() {
+        try {
+          const response = await fetchSofascore(SCHEDULE_URL);
+          if (!response.ok) throw new Error(`Błąd terminarza: ${response.status}`);
+          const data = await response.json();
+          const event = data?.events?.[0];
+          if (!event) throw new Error("Brak następnego meczu");
+          renderScheduledEvent(event);
+        } catch (error) {
+          renderScheduleError();
+        }
+      }
+
+      function renderNoMatch() {
+        currentEvent = null;
+        if (clockTimer) clearInterval(clockTimer);
+        elements.scoreboard.classList.remove("loading");
+        elements.statusPill.classList.remove("live");
+        elements.statusText.textContent = "Brak meczu";
+        elements.competition.textContent = "Ekstraklasa";
+        elements.stadium.textContent = "Brak danych";
+        elements.homeName.textContent = "Pogoń Szczecin";
+        elements.awayName.textContent = "Przeciwnik";
+        elements.homeScore.textContent = "–";
+        elements.awayScore.textContent = "–";
+        elements.clockTime.textContent = "--:--";
+        elements.clockLabel.textContent = "minuta meczu";
+        elements.description.innerHTML =
+          "<strong>Brak meczu Pogoni w aktualnym zestawie danych.</strong><br>Strona sprawdzi ponownie za 15 sekund.";
+        elements.events.innerHTML =
+          '<li class="empty-events">Brak meczu Pogoni w aktualnym zestawie danych ESPN.</li>';
+        elements.lastUpdate.textContent = `Ostatnia aktualizacja: ${new Date().toLocaleTimeString("pl-PL")}`;
+      }
+
+      function eventTypeClass(type) {
+        const text = normalize(type);
+        if (text.includes("goal") || text.includes("gol")) return "goal";
+        if (text.includes("red")) return "red-card";
+        if (text.includes("yellow") || text.includes("card")) return "card";
+        return "";
+      }
+
+      function extractCommentary(summary) {
+        const candidates = [
+          summary?.commentary,
+          summary?.keyEvents,
+          summary?.details,
+          summary?.gamePackage?.commentary,
+          summary?.gamePackage?.keyEvents,
+          summary?.gamePackage?.details,
+          summary?.plays
+        ];
+        return candidates.find(Array.isArray) || [];
+      }
+
+      function renderIncidents(summary) {
+        const items = extractCommentary(summary);
+        if (!items.length) {
+          elements.events.innerHTML =
+            '<li class="empty-events">Brak opublikowanych wydarzeń dla tego meczu.</li>';
+          return;
+        }
+
+        elements.events.innerHTML = items.slice(0, 30).map(item => {
+          const minute = item?.time?.displayValue
+            || item?.time?.value
+            || item?.clock?.displayValue
+            || item?.minute
+            || item?.time
+            || "—";
+          const type = item?.type?.text
+            || item?.type?.name
+            || item?.eventType
+            || item?.type
+            || "Wydarzenie";
+          const detail = item?.text
+            || item?.description
+            || item?.displayText
+            || item?.detail
+            || item?.athletesInvolved?.map(athlete =>
+              athlete?.displayName || athlete?.fullName
+            ).filter(Boolean).join(", ")
+            || "";
+          const teamId = item?.team?.id;
+          const team = item?.team?.displayName
+            || item?.team?.name
+            || currentEvent?.competitions?.[0]?.competitors
+              ?.find(comp => String(comp?.team?.id) === String(teamId))
+              ?.team?.displayName
+            || summary?.boxscore?.teams
+              ?.find(teamItem => String(teamItem?.team?.id) === String(teamId))
+              ?.team?.displayName
+            || "";
+
+          return `
+            <li class="event ${eventTypeClass(type)}">
+              <span class="event-minute">${String(minute).replace(/[^\d+':]/g, "") || "—"}</span>
+              <div>
+                <p class="event-title">${escapeHtml(type)}${team ? ` — ${escapeHtml(team)}` : ""}</p>
+                ${detail ? `<p class="event-detail">${escapeHtml(detail)}</p>` : ""}
+              </div>
+            </li>`;
+        }).join("");
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      async function loadIncidents(eventId) {
+        try {
+          const response = await fetchSofascore(
+            `${SUMMARY_URL}?event=${encodeURIComponent(eventId)}`
+          );
+          if (!response.ok) throw new Error(`Błąd danych wydarzeń: ${response.status}`);
+          const data = await response.json();
+          renderIncidents(data);
+        } catch (error) {
+          elements.events.innerHTML =
+            '<li class="empty-events">Nie udało się pobrać wydarzeń meczu.</li>';
+        }
+      }
+
+      async function loadLiveEvent(event) {
+        renderLiveEvent(event);
+        await loadIncidents(event.id);
+      }
+
+      async function refresh() {
+        if (refreshInProgress) return;
+        refreshInProgress = true;
+        elements.refresh.disabled = true;
+        elements.error.classList.remove("visible");
+
+        try {
+          const response = await fetchSofascore(SCOREBOARD_URL);
+          if (!response.ok) throw new Error(`Błąd API: ${response.status}`);
+          const data = await response.json();
+          const event = findPogonEvent(data);
+
+          if (!event) {
+            await loadSchedule();
+          } else {
+            await loadLiveEvent(event);
+          }
+        } catch (error) {
+          elements.error.textContent =
+            "Nie udało się pobrać danych. Sprawdź połączenie z internetem. "
+            + "Strona spróbuje ponownie automatycznie.";
+          elements.error.classList.add("visible");
+          elements.statusPill.classList.remove("live");
+          elements.statusText.textContent = "Brak danych";
+        } finally {
+          refreshInProgress = false;
+          elements.refresh.disabled = false;
+          if (refreshTimer) clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(refresh, REFRESH_MS);
+        }
+      }
+
+      elements.refresh.addEventListener("click", refresh);
+      refresh();
+    })();
+  </script>
+</body>
+</html>
