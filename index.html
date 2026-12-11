@@ -134,7 +134,7 @@
 
     main {
       display: grid;
-      grid-template-columns: minmax(0, 1.75fr) minmax(310px, .65fr);
+      grid-template-columns: 1fr;
       gap: clamp(18px, 2vw, 30px);
       align-items: stretch;
     }
@@ -239,14 +239,7 @@
       overflow-wrap: anywhere;
     }
 
-    .team-label {
-      display: block;
-      margin-top: 9px;
-      color: var(--muted);
-      font-size: clamp(10px, .85vw, 13px);
-      letter-spacing: .14em;
-      text-transform: uppercase;
-    }
+        .team-label {       display: block;       margin-top: 9px;       color: var(--muted);       font-size: clamp(10px, .85vw, 13px);       letter-spacing: .14em;       text-transform: uppercase;     }      .team-scorers {       display: flex;       flex-direction: column;       align-items: center;       gap: 7px;       list-style: none;       margin: 16px 0 0;       padding: 0;     }      .team-scorers:empty { display: none; }      .team-scorer {       display: inline-flex;       align-items: baseline;       justify-content: center;       gap: 7px;       font-size: clamp(11px, .9vw, 14px);       line-height: 1.35;     }      .team-scorer-minute {       color: var(--green);       font-weight: 850;       font-variant-numeric: tabular-nums;     }      .team-scorer-name { color: var(--text); }
 
     .score-wrap {
       min-width: clamp(175px, 23vw, 350px);
@@ -330,8 +323,7 @@
     .refresh-button:hover { background: rgba(255,255,255,.09); }
     .refresh-button:disabled { opacity: .55; cursor: wait; }
 
-    .events-panel {
-      border-radius: clamp(22px, 3vw, 38px);
+        .events-panel { display: none; }      .events-panel {       border-radius: clamp(22px, 3vw, 38px);
       padding: clamp(22px, 2.5vw, 34px);
       display: grid;
       grid-template-rows: auto 1fr auto;
@@ -532,7 +524,7 @@
           <div class="team home">
             <img class="team-logo" id="home-logo" alt="">
             <h1 class="team-name" id="home-name">Pogoń Szczecin</h1>
-            <span class="team-label" id="home-label">Gospodarz</span>
+            <span class="team-label" id="home-label">Gospodarz</span>             <ul class="team-scorers" id="home-scorers" aria-label="Strzelcy Pogoni Szczecin"></ul>
           </div>
 
           <div class="score-wrap">
@@ -550,7 +542,7 @@
           <div class="team away">
             <img class="team-logo" id="away-logo" alt="">
             <h2 class="team-name" id="away-name">Przeciwnik</h2>
-            <span class="team-label" id="away-label">Goście</span>
+            <span class="team-label" id="away-label">Goście</span>             <ul class="team-scorers" id="away-scorers" aria-label="Strzelcy drużyny gości"></ul>
           </div>
         </div>
 
@@ -960,55 +952,7 @@
         return candidates.find(Array.isArray) || [];
       }
 
-      function renderIncidents(summary) {
-        const items = extractCommentary(summary);
-        if (!items.length) {
-          elements.events.innerHTML =
-            '<li class="empty-events">Brak opublikowanych wydarzeń dla tego meczu.</li>';
-          return;
-        }
-
-        elements.events.innerHTML = items.slice(0, 30).map(item => {
-          const minute = item?.time?.displayValue
-            || item?.time?.value
-            || item?.clock?.displayValue
-            || item?.minute
-            || item?.time
-            || "—";
-          const type = polishEventType(item?.type?.text
-            || item?.type?.name
-            || item?.eventType
-            || item?.type
-            || "Wydarzenie");
-          const detail = item?.text
-            || item?.description
-            || item?.displayText
-            || item?.detail
-            || item?.athletesInvolved?.map(athlete =>
-              athlete?.displayName || athlete?.fullName
-            ).filter(Boolean).join(", ")
-            || "";
-          const teamId = item?.team?.id;
-          const team = item?.team?.displayName
-            || item?.team?.name
-            || currentEvent?.competitions?.[0]?.competitors
-              ?.find(comp => String(comp?.team?.id) === String(teamId))
-              ?.team?.displayName
-            || summary?.boxscore?.teams
-              ?.find(teamItem => String(teamItem?.team?.id) === String(teamId))
-              ?.team?.displayName
-            || "";
-
-          return `
-            <li class="event ${eventTypeClass(type)}">
-              <span class="event-minute">${String(minute).replace(/[^\d+':]/g, "") || "—"}</span>
-              <div>
-                <p class="event-title">${escapeHtml(type)}${team ? ` — ${escapeHtml(polishTeamName(team))}` : ""}</p>
-                ${detail ? `<p class="event-detail">${escapeHtml(detail)}</p>` : ""}
-              </div>
-            </li>`;
-        }).join("");
-      }
+            function renderScorers(items) {         const homeList = document.getElementById("home-scorers");         const awayList = document.getElementById("away-scorers");         const homeName = normalize(elements.homeName.textContent);         const awayName = normalize(elements.awayName.textContent);         const scorers = { home: [], away: [] };          for (const item of items) {           const type = item?.type?.text || item?.type?.name || item?.eventType || item?.type || "";           if (eventTypeClass(type) !== "goal") continue;            const teamId = item?.team?.id;           const teamName = item?.team?.displayName             || item?.team?.name             || currentEvent?.competitions?.[0]?.competitors               ?.find(comp => String(comp?.team?.id) === String(teamId))               ?.team?.displayName             || "";           const normalizedTeam = normalize(teamName);           const side = normalizedTeam === homeName ? "home"             : normalizedTeam === awayName ? "away"               : "";           const scorer = item?.text             || item?.description             || item?.athletesInvolved?.map(athlete => athlete?.displayName || athlete?.fullName).filter(Boolean).join(", ")             || "";           if (!side || !scorer) continue;            const minute = item?.time?.displayValue             || item?.time?.value             || item?.clock?.displayValue             || item?.minute             || item?.time             || "—";           scorers[side].push({ scorer, minute: String(minute).replace(/[^\d+':]/g, "") || "—" });         }          for (const [side, list] of [["home", homeList], ["away", awayList]]) {           list.replaceChildren();           for (const scorer of scorers[side]) {             const item = document.createElement("li");             item.className = "team-scorer";             const minute = document.createElement("span");             minute.className = "team-scorer-minute";             minute.textContent = scorer.minute;             const name = document.createElement("span");             name.className = "team-scorer-name";             name.textContent = scorer.scorer;             item.append(minute, name);             list.appendChild(item);           }         }       }        function renderIncidents(summary) {         const items = extractCommentary(summary);         renderScorers(items);         if (!items.length) {           elements.events.innerHTML =             '<li class="empty-events">Brak opublikowanych wydarzeń dla tego meczu.</li>';           return;         }          elements.events.innerHTML = items.slice(0, 30).map(item => {           const minute = item?.time?.displayValue             || item?.time?.value             || item?.clock?.displayValue             || item?.minute             || item?.time             || "—";           const type = polishEventType(item?.type?.text             || item?.type?.name             || item?.eventType             || item?.type             || "Wydarzenie");           const detail = item?.text             || item?.description             || item?.displayText             || item?.detail             || item?.athletesInvolved?.map(athlete =>               athlete?.displayName || athlete?.fullName             ).filter(Boolean).join(", ")             || "";           const teamId = item?.team?.id;           const team = item?.team?.displayName             || item?.team?.name             || currentEvent?.competitions?.[0]?.competitors               ?.find(comp => String(comp?.team?.id) === String(teamId))               ?.team?.displayName             || summary?.boxscore?.teams               ?.find(teamItem => String(teamItem?.team?.id) === String(teamId))               ?.team?.displayName             || "";            return `             <li class="event ${eventTypeClass(type)}">               <span class="event-minute">${String(minute).replace(/[^\d+':]/g, "") || "—"}</span>               <div>                 <p class="event-title">${escapeHtml(type)}${team ? ` — ${escapeHtml(polishTeamName(team))}` : ""}</p>                 ${detail ? `<p class="event-detail">${escapeHtml(detail)}</p>` : ""}               </div>             </li>`;         }).join("");       }
 
       function escapeHtml(value) {
         return String(value)
@@ -1074,4 +1018,4 @@
       refresh();
     })();
   </script>
-<script>(()=>{const el=id=>document.getElementById(id),clock=el("clock-time"),status=el("status-text");let finishedId=null,goals=[];function showGoals(){const list=el("events-list");list.replaceChildren();if(!goals.length){const li=document.createElement("li");li.className="empty-events";li.textContent="Brak opublikowanych wydarzeń meczu.";list.appendChild(li);return;}for(const item of goals){const li=document.createElement("li");li.className="event goal";const min=document.createElement("span");min.className="event-minute";min.textContent=item.time?.displayValue||"—";const body=document.createElement("div"),title=document.createElement("p");title.className="event-title";title.textContent="Gol — "+(item.team?.displayName||"");body.appendChild(title);if(item.text){const detail=document.createElement("p");detail.className="event-detail";detail.textContent=item.text;body.appendChild(detail);}li.append(min,body);list.appendChild(li);}};async function syncFinished(){try{const response=await fetch("/api/schedule?finished="+Date.now(),{cache:"no-store"});if(!response.ok)throw new Error("Terminarz: "+response.status);const event=(await response.json()).events?.[0];if(!event?.finished){finishedId=null;goals=[];return;}const changed=finishedId!==event.id;finishedId=event.id;el("status-pill").classList.remove("live");status.textContent="Mecz zakończony";el("home-name").textContent=event.strHomeTeam||"Gospodarz";el("away-name").textContent=event.strAwayTeam||"Goście";el("home-score").textContent=event.homeScore??"–";el("away-score").textContent=event.awayScore??"–";el("stadium-name").textContent=event.strVenue||"Stadion nieznany";clock.textContent="Zakończony";el("clock-label").textContent="status meczu";el("events-mode").textContent="po meczu";el("match-description").innerHTML="<strong>Mecz zakończony.</strong><br>Końcowy wynik i wydarzenia meczu.";if(changed){const incidentResponse=await fetch("/api/schedule?event="+encodeURIComponent(event.id),{cache:"no-store"});if(!incidentResponse.ok)throw new Error("Wydarzenia: "+incidentResponse.status);goals=(await incidentResponse.json()).commentary||[];}showGoals();}catch(error){console.error("Nie udało się odświeżyć meczu:",error);}}syncFinished();setInterval(syncFinished,15000);})();</script></body> </html>
+<script>(()=>{const el=id=>document.getElementById(id),clock=el("clock-time"),status=el("status-text");let finishedId=null,goals=[];function showGoals(){const homeList=el("home-scorers"),awayList=el("away-scorers");homeList.replaceChildren();awayList.replaceChildren();const normalizeTeam=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();for(const item of goals){const teamName=normalizeTeam(item.team?.displayName),list=teamName===normalizeTeam(el("home-name").textContent)?homeList:teamName===normalizeTeam(el("away-name").textContent)?awayList:null;if(!list||!item.text)continue;const li=document.createElement("li");li.className="team-scorer";const minute=document.createElement("span");minute.className="team-scorer-minute";minute.textContent=item.time?.displayValue||"—";const name=document.createElement("span");name.className="team-scorer-name";name.textContent=item.text;li.append(minute,name);list.appendChild(li);}};async function syncFinished(){try{const response=await fetch("/api/schedule?finished="+Date.now(),{cache:"no-store"});if(!response.ok)throw new Error("Terminarz: "+response.status);const event=(await response.json()).events?.[0];if(!event?.finished){finishedId=null;goals=[];return;}const changed=finishedId!==event.id;finishedId=event.id;el("status-pill").classList.remove("live");status.textContent="Mecz zakończony";el("home-name").textContent=event.strHomeTeam||"Gospodarz";el("away-name").textContent=event.strAwayTeam||"Goście";el("home-score").textContent=event.homeScore??"–";el("away-score").textContent=event.awayScore??"–";el("stadium-name").textContent=event.strVenue||"Stadion nieznany";clock.textContent="Zakończony";el("clock-label").textContent="status meczu";el("events-mode").textContent="po meczu";el("match-description").innerHTML="<strong>Mecz zakończony.</strong><br>Końcowy wynik i wydarzenia meczu.";if(changed){const incidentResponse=await fetch("/api/schedule?event="+encodeURIComponent(event.id),{cache:"no-store"});if(!incidentResponse.ok)throw new Error("Wydarzenia: "+incidentResponse.status);goals=(await incidentResponse.json()).commentary||[];}showGoals();}catch(error){console.error("Nie udało się odświeżyć meczu:",error);}}syncFinished();setInterval(syncFinished,15000);})();</script></body> </html>
