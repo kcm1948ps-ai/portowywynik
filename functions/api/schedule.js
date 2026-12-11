@@ -62,14 +62,14 @@ function parseFixture(html) {
   const timeMatch = card.match(/<span\b[^>]*>\s*(\d{1,2}:\d{2})\s*<\/span>/);
   const dateMatch = card.match(/<span\b[^>]*>\s*(\d{1,2})\.(\d{1,2})\s*<\/span>/);
   const title = html.match(/<title>[^<]*?(\d{4})-(\d{4})/i);
-  if (!venueMatch || !timeMatch || !dateMatch || !title) {
+  if (!title) {
     throw new Error("Brak stadionu, daty lub godziny meczu w terminarzu");
   }
 
-  const day = Number(dateMatch[1]);
-  const month = Number(dateMatch[2]);
+  const day = dateMatch ? Number(dateMatch[1]) : 1;
+  const month = dateMatch ? Number(dateMatch[2]) : 1;
   const year = Number(title[1]) + (month < 7 ? 1 : 0);
-  const [hour, minute] = timeMatch[1].split(":").map(Number);
+  const [hour, minute] = timeMatch ? timeMatch[1].split(":").map(Number) : [0, 0];
   const matchPath = link[1];
   const id = matchPath.match(/\/mecz\/([0-9a-f-]{36})\//i)?.[1];
   if (!id) throw new Error("Nie udało się odczytać identyfikatora meczu");
@@ -80,9 +80,9 @@ function parseFixture(html) {
     id,
     matchPath,
     live: /na żywo/i.test(pageText) && /\/relacja\/$/i.test(matchPath),
-    strTimestamp: makeUtcTimestamp(year, month, day, hour, minute),
+    strTimestamp: dateMatch && timeMatch ? makeUtcTimestamp(year, month, day, hour, minute) : null,
     strLeague: "Ekstraklasa",
-    strVenue: decodeText(venueMatch[1]),
+    strVenue: venueMatch ? decodeText(venueMatch[1]) : teams[0].name === "Legia Warszawa" ? "Warszawa, Stadion Miejski Legii Warszawa im. Marszałka J. Piłsudskiego" : "Stadion nieznany",
     strHomeTeam: teams[0].name,
     strAwayTeam: teams[1].name,
     strHomeTeamBadge: teams[0].badge,
@@ -102,7 +102,7 @@ function parseLiveEvent(html, fixture) {
   const score = text.match(scorePattern);
   const status = {
     type: { state: "in", shortDetail: "Na żywo" },
-    displayClock: clock ? `${clock[1]}'` : "Na żywo"
+    displayClock: clock ? `${clock[1]}'` : /przerwa/i.test(text) ? "Przerwa" : "Na żywo"
   };
 
   return {
