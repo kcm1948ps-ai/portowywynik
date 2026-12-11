@@ -161,7 +161,7 @@ export async function onRequestGet({ request }) {
   const page = await getSchedulePage();
   const fixture = parseFixture(page);
 
-  if (mode === "schedule") {
+  if (mode === "schedule" && !url.searchParams.has("event")) {
     return Response.json({ events: [fixture] }, {
       headers: { "Cache-Control": "public, max-age=60" }
     });
