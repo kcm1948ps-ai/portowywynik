@@ -2,8 +2,8 @@ const scheduleUrl = "https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?
 
 export async function onRequestGet() {
   const upstream = await fetch(scheduleUrl, {
-    headers: { Accept: "application/json" },
-    cf: { cacheTtl: 60, cacheEverything: true }
+    headers: {       Accept: "application/json",       "User-Agent": "Mozilla/5.0 (compatible; PortowyWynik/1.0; +https://github.com/kcm1948ps-ai/portowywynik)",       Referer: "https://www.thesportsdb.com/"     },
+    cf: { cacheTtl: 3600, cacheEverything: true }
   });
 
   if (!upstream.ok) {
