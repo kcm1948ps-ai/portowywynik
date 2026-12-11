@@ -1075,4 +1075,110 @@
     })();
   </script>
 <script>(()=>{const el=id=>document.getElementById(id),clock=el("clock-time"),status=el("status-text"),pad=n=>String(n).padStart(2,"0");let source="",minute=0,extra=0,started=0,finished=null,goals=[];function tick(){if(status.textContent.trim()!=="Na żywo"){source="";started=0;return;}const raw=clock.textContent.trim();if(raw==="Przerwa"){source="";started=0;return;}const m=raw.match(/^(\d{1,2})(?:\+(\d{1,2}))?['’]$/);if(m&&m[0]!==source){source=m[0];minute=Number(m[1]);extra=Number(m[2]||0);started=Date.now();}if(!source)return;const total=minute*60+extra*60+Math.floor((Date.now()-started)/1000),shownMinute=Math.floor(total/60),seconds=total%60;clock.textContent=extra?`${minute}+${shownMinute-minute}:${pad(seconds)}`:`${pad(shownMinute)}:${pad(seconds)}`;el("clock-label").textContent="minuta : sekundy";}function showGoals(){const list=el("events-list");list.replaceChildren();if(!goals.length){const li=document.createElement("li");li.className="empty-events";li.textContent="Brak opublikowanych wydarzeń meczu.";list.appendChild(li);return;}for(const item of goals){const li=document.createElement("li");li.className="event goal";const min=document.createElement("span");min.className="event-minute";min.textContent=item.time?.displayValue||"—";const body=document.createElement("div"),title=document.createElement("p");title.className="event-title";title.textContent=`Gol — ${item.team?.displayName||""}`;body.appendChild(title);if(item.text){const detail=document.createElement("p");detail.className="event-detail";detail.textContent=item.text;body.appendChild(detail);}li.append(min,body);list.appendChild(li);}}async function syncFinished(){try{const r=await fetch(`/api/schedule?finished=${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(`Terminarz: ${r.status}`);const f=(await r.json()).events?.[0];if(!f?.finished){finished=null;goals=[];const a=document.querySelector("[data-official-stats]");if(a)a.remove();return;}const changed=finished?.id!==f.id;finished=f;el("status-pill").classList.remove("live");status.textContent="Mecz zakończony";el("home-name").textContent=f.strHomeTeam||"Gospodarz";el("away-name").textContent=f.strAwayTeam||"Goście";el("home-score").textContent=f.homeScore??"–";el("away-score").textContent=f.awayScore??"–";el("stadium-name").textContent=f.strVenue||"Stadion nieznany";clock.textContent="Zakończony";el("clock-label").textContent="status meczu";el("events-mode").textContent="po meczu";el("match-description").innerHTML="<strong>Mecz zakończony.</strong><br>Końcowy wynik i wydarzenia meczu.";if(changed){const path=String(f.matchPath||"").replace("przeglad/","statystyki/").replace("relacja/","statystyki/");if(path.startsWith("/mecz/")){const box=document.querySelector(".events-source");let a=box.querySelector("[data-official-stats]");if(!a){a=document.createElement("a");a.dataset.officialStats="true";a.href=`https://ekstraklasa.org${path}`;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Statystyki meczu na stronie Ekstraklasy";a.style.display="block";a.style.marginTop="8px";box.appendChild(a);}}const ir=await fetch(`/api/schedule?event=${encodeURIComponent(f.id)}`,{cache:"no-store"});if(!ir.ok)throw new Error(`Wydarzenia: ${ir.status}`);goals=(await ir.json()).commentary||[];}showGoals();}catch(error){console.error("Nie udało się odświeżyć meczu:",error);}}setInterval(tick,250);syncFinished();setInterval(syncFinished,15000);})();</script></body>
+<script>(()=>{
+  const el=id=>document.getElementById(id);
+  const clock=el("clock-time"),status=el("status-text");
+  let finishedId=null,goals=[];
+  function showGoals(){
+     const list=el("events-list");
+     list.replaceChildren();
+     if(!goals.length){const li=document.createElement("li");li.className="empty-events";li.textContent="Brak opublikowanych wydarzeń meczu.";list.appendChild(li);return;}
+     for(const item of goals){
+  const li=document.createElement("li");li.className="event goal";
+         const min=document.createElement("span");min.className="event-minute";min.textContent=item.time?.displayValue||"—";
+         const body=document.createElement("div"),title=document.createElement("p");title.className="event-title";title.textContent=`Gol — ${item.team?.displayName||""}`;body.appendChild(title);
+         if(item.text){const detail=document.createElement("p");detail.className="event-detail";detail.textContent=item.text;body.appendChild(detail);}
+         li.append(min,body);list.appendChild(li);
+     }
+  }
+  function showStats(path){
+     const box=document.querySelector(".events-source");
+     if(!box)return;
+     let panel=box.querySelector("[data-official-stats]");
+     if(panel)return;
+     const statsPath=String(path||"").replace(/\/(?:przeglad|relacja)\/?$/, "/statystyki/");
+     if(!statsPath.startsWith("/mecz/"))return;
+     const url=`https://ekstraklasa.org${statsPath}`;
+     panel=document.createElement("section");panel.dataset.officialStats="true";
+     panel.style.cssText="margin-top:24px;padding-top:20px;border-top:1px solid rgba(200,225,211,.14)";
+     const heading=document.createElement("h2");heading.textContent="Statystyki meczu";heading.style.margin="0 0 8px";
+     const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Otwórz statystyki na stronie Ekstraklasy";link.style.display="inline-block";link.style.margin="0 0 12px";
+     const frame=document.createElement("iframe");frame.src=url;frame.title="Oficjalne statystyki meczu Ekstraklasy";frame.loading="lazy";frame.style.cssText="display:block;width:100%;height:900px;border:0;border-radius:12px;background:#fff";
+     panel.append(heading,link,frame);box.appendChild(panel);
+  }
+  async function syncFinished(){
+     try{
+         const response=await fetch(`/api/schedule?finished=${Date.now()}`,{cache:"no-store"});
+         if(!response.ok)throw new Error(`Terminarz: ${response.status}`);
+         const event=(await response.json()).events?.[0];
+         if(!event?.finished){finishedId=null;goals=[];document.querySelector("[data-official-stats]")?.remove();return;}
+         const changed=finishedId!==event.id;finishedId=event.id;
+         el("status-pill").classList.remove("live");status.textContent="Mecz zakończony";
+         el("home-name").textContent=event.strHomeTeam||"Gospodarz";el("away-name").textContent=event.strAwayTeam||"Goście";
+         el("home-score").textContent=event.homeScore??"–";el("away-score").textContent=event.awayScore??"–";
+         el("stadium-name").textContent=event.strVenue||"Stadion nieznany";
+         clock.textContent="Zakończony";el("clock-label").textContent="status meczu";el("events-mode").textContent="po meczu";
+         el("match-description").innerHTML="<strong>Mecz zakończony.</strong><br>Końcowy wynik i wydarzenia meczu.";
+         showStats(event.matchPath);
+         if(changed){
+              const incidentResponse=await fetch(`/api/schedule?event=${encodeURIComponent(event.id)}`,{cache:"no-store"});
+              if(!incidentResponse.ok)throw new Error(`Wydarzenia: ${incidentResponse.status}`);
+              goals=(await incidentResponse.json()).commentary||[];
+         }
+         showGoals();
+     }catch(error){console.error("Nie udało się odświeżyć meczu:",error);}
+  }
+  syncFinished();setInterval(syncFinished,15000);
+})();</script></html>body>
+<script>(()=>{
+  const el=id=>document.getElementById(id);
+  const clock=el("clock-time"),status=el("status-text");
+  let finishedId=null,goals=[];
+  function showGoals(){
+     const list=el("events-list");list.replaceChildren();
+     if(!goals.length){const li=document.createElement("li");li.className="empty-events";li.textContent="Brak opublikowanych wydarzeń meczu.";list.appendChild(li);return;}
+     for(const item of goals){
+         const li=document.createElement("li");li.className="event goal";
+         const min=document.createElement("span");min.className="event-minute";min.textContent=item.time?.displayValue||"—";
+         const body=document.createElement("div"),title=document.createElement("p");title.className="event-title";title.textContent=`Gol — ${item.team?.displayName||""}`;body.appendChild(title);
+         if(item.text){const detail=document.createElement("p");detail.className="event-detail";detail.textContent=item.text;body.appendChild(detail);}
+         li.append(min,body);list.appendChild(li);
+     }
+  }
+  function showStats(path){
+     const box=document.querySelector(".events-source");if(!box)return;
+     let panel=box.querySelector("[data-official-stats]");if(panel)return;
+     const statsPath=String(path||"").replace(/\/(?:przeglad|relacja)\/?$/, "/statystyki/");
+     if(!statsPath.startsWith("/mecz/"))return;
+     const url=`https://ekstraklasa.org${statsPath}`;
+     panel=document.createElement("section");panel.dataset.officialStats="true";panel.style.cssText="margin-top:24px;padding-top:20px;border-top:1px solid rgba(200,225,211,.14)";
+     const heading=document.createElement("h2");heading.textContent="Statystyki meczu";heading.style.margin="0 0 8px";
+     const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Otwórz statystyki na stronie Ekstraklasy";link.style.display="inline-block";link.style.margin="0 0 12px";
+     const frame=document.createElement("iframe");frame.src=url;frame.title="Oficjalne statystyki meczu Ekstraklasy";frame.loading="lazy";frame.style.cssText="display:block;width:100%;height:900px;border:0;border-radius:12px;background:#fff";
+     panel.append(heading,link,frame);box.appendChild(panel);
+  }
+  async function syncFinished(){
+     try{
+         const response=await fetch(`/api/schedule?finished=${Date.now()}`,{cache:"no-store"});
+         if(!response.ok)throw new Error(`Terminarz: ${response.status}`);
+         const event=(await response.json()).events?.[0];
+         if(!event?.finished){finishedId=null;goals=[];document.querySelector("[data-official-stats]")?.remove();return;}
+         const changed=finishedId!==event.id;finishedId=event.id;
+         el("status-pill").classList.remove("live");status.textContent="Mecz zakończony";
+         el("home-name").textContent=event.strHomeTeam||"Gospodarz";el("away-name").textContent=event.strAwayTeam||"Goście";
+         el("home-score").textContent=event.homeScore??"–";el("away-score").textContent=event.awayScore??"–";
+         el("stadium-name").textContent=event.strVenue||"Stadion nieznany";
+         clock.textContent="Zakończony";el("clock-label").textContent="status meczu";el("events-mode").textContent="po meczu";
+         el("match-description").innerHTML="<strong>Mecz zakończony.</strong><br>Końcowy wynik i wydarzenia meczu.";
+         showStats(event.matchPath);
+         if(changed){
+              const incidentResponse=await fetch(`/api/schedule?event=${encodeURIComponent(event.id)}`,{cache:"no-store"});
+              if(!incidentResponse.ok)throw new Error(`Wydarzenia: ${incidentResponse.status}`);
+              goals=(await incidentResponse.json()).commentary||[];
+         }
+         showGoals();
+     }catch(error){console.error("Nie udało się odświeżyć meczu:",error);}
+  }
+  syncFinished();setInterval(syncFinished,15000);
+})();</script></body>
 </html>
