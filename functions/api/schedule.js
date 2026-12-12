@@ -48,7 +48,7 @@ function parseFixture(html) {
   const links = Array.from(html.matchAll(/<a\b[^>]*href="(\/mecz\/[^\"]*pogon-szczecin[^\"]*\/(?:relacja|statystyki|przeglad)\/)"[^>]*>/gi));
   if (!links.length) throw new Error("Nie znaleziono meczu Pogoni w terminarzu Ekstraklasy");
 
-  const link = links[0];
+  const link = links.find(candidate => { const candidateStart = html.lastIndexOf('<div class="relative w-full">', candidate.index); const candidateCard = html.slice(candidateStart, candidate.index); return /na żywo/i.test(decodeText(candidateCard)) && candidate[1].endsWith("/relacja/"); }) || links.find(candidate => { const candidateStart = html.lastIndexOf('<div class="relative w-full">', candidate.index); const candidateCard = html.slice(candidateStart, candidate.index); const date = candidateCard.match(/<span\b[^>]*>\s*(\d{1,2})\.(\d{1,2})\s*<\/span>/); const time = candidateCard.match(/<span\b[^>]*>\s*(\d{1,2}:\d{2})\s*<\/span>/); const season = html.match(/<title>[^<]*?(\d{4})-(\d{4})/i); if (!date || !time || !season) return false; const month = Number(date[2]); const year = Number(season[1]) + (month < 7 ? 1 : 0); const parts = time[1].split(":").map(Number); const timestamp = makeUtcTimestamp(year, month, Number(date[1]), parts[0], parts[1]); return Date.parse(timestamp) >= Date.now() && !/zakończony/i.test(decodeText(candidateCard)); }) || links[links.length - 1];
   const cardStart = html.lastIndexOf('<div class="relative w-full">', link.index);
   if (cardStart < 0) throw new Error("Nie znaleziono karty meczu Pogoni");
   const card = html.slice(cardStart, link.index);
@@ -82,7 +82,7 @@ function parseFixture(html) {
     live: /na żywo/i.test(pageText) && /\/relacja\/$/i.test(matchPath),     finished: /zakończony/i.test(pageText),
     strTimestamp: dateMatch && timeMatch ? makeUtcTimestamp(year, month, day, hour, minute) : null,
     strLeague: "Ekstraklasa",
-    strVenue: /na żywo/i.test(pageText) ? (teams[0].name === "Legia Warszawa" ? "Warszawa, Stadion Miejski Legii Warszawa im. Marszałka J. Piłsudskiego" : teams[0].name === "Pogoń Szczecin" ? "Szczecin, Stadion Miejski im. Floriana Krygiera" : "Stadion nieznany") : venueMatch ? decodeText(venueMatch[1]) : "Stadion nieznany",
+    strVenue: (() => { const raw = venueMatch ? decodeText(venueMatch[1]) : ""; const normalizeName = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); const key = normalizeName(raw); const home = normalizeName(teams[0].name); const knownTeams = { "legia warszawa": "Stadion Wojska Polskiego, Warszawa", "pogon szczecin": "Stadion Miejski im. Floriana Krygiera, Szczecin", "jagiellonia bialystok": "Chorten Arena, Białystok" }; const knownVenues = { "polish army stadium": "Stadion Wojska Polskiego, Warszawa", "stadion wojska polskiego": "Stadion Wojska Polskiego, Warszawa", "stadion miejski im floriana krygiera": "Stadion Miejski im. Floriana Krygiera, Szczecin", "chorten arena": "Chorten Arena, Białystok" }; if (knownVenues[key]) return knownVenues[key]; if (!key || key === home || key === normalizeName(teams[1].name) || /unknown|nieznan/.test(key)) return knownTeams[home] || "Dane o stadionie niedostępne"; return /warszawa|szczecin|bialystok/i.test(raw) ? raw : raw + " — miasto nieznane"; })(),
     strHomeTeam: teams[0].name,
     strAwayTeam: teams[1].name,
     strHomeTeamBadge: teams[0].badge,
