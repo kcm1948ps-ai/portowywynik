@@ -35,8 +35,8 @@ function makeUtcTimestamp(year, month, day, hour, minute) {
   return new Date(localAsUtc - minutesOffset * 60_000).toISOString();
 }
 
-async function getSchedulePage() {
-  const response = await fetch(scheduleUrl, {
+async function getSchedulePage(path = scheduleUrl) {
+  const response = await fetch(new URL(path, origin), {
     headers: { Accept: "text/html" },
     cf: { cacheTtl: 60, cacheEverything: true }
   });
@@ -92,7 +92,7 @@ function parseFixture(html) {
   };
 }
 
-function parseLiveEvent(html, fixture) {
+function getNextRoundPath(html) { const links = Array.from(html.matchAll(/<a\b[^>]*href="(\/terminarz\/[^\"]*kolejka-\d+\/)"[^>]*>([\s\S]*?)<\/a>/gi)); return links.find(link => /następna kolejka/i.test(decodeText(link[2])))?.[1] || null; } async function getFixture() { let page = await getSchedulePage(); let fixture = parseFixture(page); const visitedRounds = new Set(); for (let round = 0; round < 10; round += 1) { const kickoff = Date.parse(fixture.strTimestamp || ""); if (fixture.live || (!fixture.finished && Number.isFinite(kickoff) && kickoff >= Date.now())) return fixture; const nextRoundPath = getNextRoundPath(page); if (!nextRoundPath || visitedRounds.has(nextRoundPath)) return fixture; visitedRounds.add(nextRoundPath); page = await getSchedulePage(nextRoundPath); fixture = parseFixture(page); } return fixture; } function parseLiveEvent(html, fixture) {
   const text = decodeText(html);
   const clock = text.match(/(\d{1,2}(?:\+\d{1,2})?)\s*['’]\s*Na żywo/i);
   const scorePattern = new RegExp(
@@ -158,8 +158,8 @@ async function getMatchPage(path) {
 export async function onRequestGet({ request }) {
   const url = new URL(request.url);
   const mode = url.searchParams.get("mode") || "schedule";
-  const page = await getSchedulePage();
-  const fixture = parseFixture(page);
+  const fixture = await getFixture();
+  
 
   if (mode === "schedule" && !url.searchParams.has("event")) {
     return Response.json({ events: [fixture] }, {
